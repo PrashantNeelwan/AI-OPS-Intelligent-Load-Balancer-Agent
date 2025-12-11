@@ -57,7 +57,7 @@
       "typeVersion": 1,
       "position": [900, 300],
       "parameters": {
-        "functionCode": "const items = $input.all();\nconsole.log('Building body from', items.length, 'items');\n\nconst serverA = items[0]?.json || {};\nconst serverB = items[1]?.json || {};\n\nreturn [{\n  json: {\n    serverA: {\n      cpu: serverA.metrics?.cpuLoadPercent || 0,\n      memory: serverA.metrics?.memoryUsedPercent || 0,\n      latency: serverA.metrics?.avgLatencyMs || 0,\n      errors: serverA.metrics?.recentErrors || 0,\n      available: serverA.status === 'OK' || serverA.status === 'HEALTHY'\n    },\n    serverB: {\n      cpu: serverB.metrics?.cpuLoadPercent || 0,\n      memory: serverB.metrics?.memoryUsedPercent || 0,\n      latency: serverB.metrics?.avgLatencyMs || 0,\n      errors: serverB.metrics?.recentErrors || 0,\n      available: serverB.status === 'OK' || serverB.status === 'HEALTHY'\n    }\n  }\n}];"
+        "functionCode": "const items = $input.all();\nconsole.log('=== BUILD REQUEST BODY ===');\nconsole.log('Items count:', items.length);\nconsole.log('Item 0 full:', JSON.stringify(items[0], null, 2));\nconsole.log('Item 1 full:', JSON.stringify(items[1], null, 2));\n\nif (items.length < 2) {\n  console.error('ERROR: Expected 2 items from merge, got', items.length);\n  return [{ json: { error: 'Merge node did not produce 2 items' } }];\n}\n\nconst itemA = items[0]?.json || {};\nconst itemB = items[1]?.json || {};\n\nconsole.log('Item A json:', JSON.stringify(itemA));\nconsole.log('Item B json:', JSON.stringify(itemB));\n\nconst body = {\n  serverA: {\n    reachable: itemA.status?.toUpperCase?.() !== 'DOWN',\n    metrics: {\n      cpuLoadPercent: itemA.metrics?.cpuLoadPercent ?? 0,\n      memoryUsedPercent: itemA.metrics?.memoryUsedPercent ?? 0,\n      avgLatencyMs: itemA.metrics?.avgLatencyMs ?? 0,\n      recentErrors: itemA.metrics?.recentErrors ?? 0\n    }\n  },\n  serverB: {\n    reachable: itemB.status?.toUpperCase?.() !== 'DOWN',\n    metrics: {\n      cpuLoadPercent: itemB.metrics?.cpuLoadPercent ?? 0,\n      memoryUsedPercent: itemB.metrics?.memoryUsedPercent ?? 0,\n      avgLatencyMs: itemB.metrics?.avgLatencyMs ?? 0,\n      recentErrors: itemB.metrics?.recentErrors ?? 0\n    }\n  }\n};\n\nconsole.log('Final request body to send:', JSON.stringify(body, null, 2));\n\nreturn [{ json: body }];"
       }
     },
     {
@@ -70,7 +70,7 @@
         "method": "POST",
         "url": "http://localhost:5000/decision/",
         "sendBody": true,
-        "contentType": "application/json",
+        "contentType": "json",
         "body": "={{$json}}",
         "responseFormat": "json"
       }

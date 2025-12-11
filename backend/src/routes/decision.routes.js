@@ -143,24 +143,46 @@ router.get("/", async (req, res) => {
 // =======================================================
 router.post("/", async (req, res) => {
     try {
+        // Log raw request
+        log("\n" + "=".repeat(70));
+        log("📥 RAW REQUEST RECEIVED:");
+        log("Headers:", JSON.stringify(req.headers, null, 2));
+        log("Body:", JSON.stringify(req.body, null, 2));
+        log("=".repeat(70));
+
         // ensure body exists
         const body = req.body || {};
 
         const serverA = body.serverA || {};
         const serverB = body.serverB || {};
 
-        log(`Decision POST received - serverA: ${JSON.stringify(serverA)}, serverB: ${JSON.stringify(serverB)}`);
+        log("\n" + "=".repeat(70));
+        log("📥 N8N DECISION REQUEST PARSED:");
+        log("=".repeat(70));
+        log("SERVER A DATA:");
+        log(JSON.stringify(serverA, null, 2));
+        log("\nSERVER B DATA:");
+        log(JSON.stringify(serverB, null, 2));
+        log("=".repeat(70));
 
         const decision = await getAIDecision(serverA, serverB);
 
-        return res.status(200).json({
+        const responseData = {
             success: true,
             chosenServer: decision.chosenServer,
             reasoning: decision.reasoning,
             severity: decision.severity,
             confidence: decision.confidence,
             timestamp: new Date().toISOString()
-        });
+        };
+
+        log("\n" + "=".repeat(70));
+        log("📤 N8N DECISION RESPONSE SENT:");
+        log("=".repeat(70));
+        log(JSON.stringify(responseData, null, 2));
+        log("=".repeat(70) + "\n");
+
+        return res.status(200).json(responseData);
     } catch (err) {
         log(`Decision POST endpoint error: ${err.message}`);
         return res.status(500).json({
