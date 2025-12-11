@@ -44,6 +44,7 @@ You MUST return ONLY raw JSON:
 `;
 
   try {
+    log(`🤖 Calling Ollama (${OLLAMA_MODEL})...`);
     const res = await axios.post(
       `${OLLAMA_BASE_URL}/api/generate`,
       {
@@ -52,10 +53,11 @@ You MUST return ONLY raw JSON:
         stream: false,
         options: { temperature: 0.1 } 
       },
-      { timeout: 40000 }
+      { timeout: 120000 }  // Increased to 2 minutes for first load
     );
 
     const rawText = res.data.response || '';
+    log(`✅ Ollama responded`);
     const parsed = parseAIResponse(rawText);
 
     // 2. Return the parsed decision PLUS the raw data for the UI
@@ -66,13 +68,16 @@ You MUST return ONLY raw JSON:
     };
 
   } catch (err) {
-    log(`AI Service Failed: ${err.message}`);
+    log(`❌ AI Service Failed: ${err.message}`);
+    log(`   Error Type: ${err.code || 'Unknown'}`);
+    log(`   Ollama URL: ${OLLAMA_BASE_URL}`);
+    log(`   Model: ${OLLAMA_MODEL}`);
     // Return fallback data but include the prompt so we can debug in UI
     return {
       summary: "AI Offline - Failover to A",
       chosenServer: "A",
       severity: "critical",
-      recommendedFix: "Check LLM",
+      recommendedFix: "Check if Ollama is running: ollama serve",
       reason: "Fallback",
       promptUsed: prompt,
       rawResponse: "Error: " + err.message

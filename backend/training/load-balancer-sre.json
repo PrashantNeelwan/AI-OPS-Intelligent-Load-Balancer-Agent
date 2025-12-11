@@ -1,0 +1,8 @@
+{
+  "model": "load-balancer-sre",
+  "baseModel": "mistral",
+  "trainingDataPath": "C:\\Users\\prashant\\Desktop\\Clark Masters\\Fundamentals Of Genrative AI\\Final Project\\ReactFrontendBackend\\ai-ops-agent\\backend\\training\\lb_training_data.jsonl",
+  "createdAt": "2025-12-10T22:49:25.720Z",
+  "trainingDataCount": 7,
+  "notes": "Enhanced load-balancer model with specialized decision-making"
+}

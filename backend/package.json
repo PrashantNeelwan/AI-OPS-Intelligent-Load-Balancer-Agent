@@ -4,7 +4,16 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js",
+    "dev": "node server.js",
+    "finetune:generate": "node src/utils/finetune-cli.js generate",
+    "finetune:train": "node src/utils/finetune-cli.js train",
+    "finetune:test": "node src/utils/finetune-cli.js test",
+    "finetune:status": "node src/utils/finetune-cli.js status",
+    "finetune:deploy": "node src/utils/finetune-cli.js deploy",
+    "finetune:prompt": "node src/utils/finetune-cli.js prompt",
+    "finetune:all": "npm run finetune:generate && npm run finetune:train && npm run finetune:test"
   },
   "keywords": [],
   "author": "",

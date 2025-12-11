@@ -1,0 +1,364 @@
+╔════════════════════════════════════════════════════════════════════════╗
+║                    FINE-TUNING SETUP CHECKLIST                          ║
+║                   AI-OPS Load Balancer SRE Agent                         ║
+╚════════════════════════════════════════════════════════════════════════╝
+
+
+PRE-SETUP: REQUIREMENTS
+═════════════════════════════════════════════════════════════════════════
+
+□ Ollama installed (https://ollama.ai)
+□ Node.js 16+ installed
+□ Git repository initialized
+□ Backend directory accessible
+□ ~2GB free disk space
+
+
+STEP 1: ENVIRONMENT SETUP
+═════════════════════════════════════════════════════════════════════════
+
+□ Open Terminal 1
+  └─ Run: ollama serve
+     Status: Ollama should be running on port 11434
+
+□ Open Terminal 2
+  └─ Navigate to project: cd backend
+
+□ Verify Node.js installation
+  └─ Run: node --version
+     Expect: v16+ or higher
+
+□ Install dependencies
+  └─ Run: npm install
+     Status: Should complete without errors
+
+
+STEP 2: PREPARE BASE MODEL
+═════════════════════════════════════════════════════════════════════════
+
+□ Check if Mistral is available
+  └─ Run: ollama list | grep mistral
+     Expected: mistral listed
+
+□ If not available, pull it
+  └─ Run: ollama pull mistral
+     Status: Will download ~4GB (one-time)
+     Time: 5-15 minutes depending on connection
+
+
+STEP 3: GENERATE TRAINING DATA
+═════════════════════════════════════════════════════════════════════════
+
+□ Run training data generator
+  └─ Run: npm run finetune:generate
+     Expected Output:
+     ✅ Successfully generated 7 training examples
+     📁 Location: /path/to/training
+
+□ Verify training files created
+  └─ Files created:
+     ✓ training/lb_training_data.jsonl
+     ✓ training/training_examples.json
+
+□ Review training data (optional)
+  └─ Run: cat training/training_examples.json
+     Preview: All 7 scenarios in readable format
+
+
+STEP 4: FINE-TUNE THE MODEL
+═════════════════════════════════════════════════════════════════════════
+
+□ Start fine-tuning process
+  └─ Run: npm run finetune:train
+     Expected Output:
+     ✅ Ollama is running and healthy
+     ✅ Base model 'mistral' is available
+     ✅ Created Modelfile
+     ✅ Fine-tuning completed
+
+□ Wait for completion
+  └─ Time: 1-5 minutes (first run is slower)
+     Status: Watch for "Fine-tuning Summary" output
+
+□ Verify model was created
+  └─ Run: npm run finetune:status
+     Expected: load-balancer-sre listed with ⭐
+
+
+STEP 5: TEST THE MODEL
+═════════════════════════════════════════════════════════════════════════
+
+□ Run model tests
+  └─ Run: npm run finetune:test
+     Expected Output:
+     [✅] Scenario 1: Server A Healthier
+     [✅] Scenario 2: Server B Unreachable
+     [✅] Scenario 3: Latency Difference Critical
+
+□ Check test report
+  └─ Run: cat training/finetune_report.txt
+     Expected: Success Rate: 100.0%
+
+□ Review detailed results
+  └─ Look for:
+     ✓ All tests passed
+     ✓ 3/3 scenarios successful
+     ✓ JSON format correct
+
+
+STEP 6: INTEGRATION SETUP
+═════════════════════════════════════════════════════════════════════════
+
+□ Check current .env file
+  └─ Run: cat .env
+     Review: Current OLLAMA_MODEL setting
+
+□ Update environment variable
+  └─ Option A (Edit file):
+     Edit .env and add/update:
+     OLLAMA_MODEL=load-balancer-sre
+
+  └─ Option B (Command line):
+     Run: echo "OLLAMA_MODEL=load-balancer-sre" >> .env
+
+□ Verify .env was updated
+  └─ Run: cat .env | grep OLLAMA_MODEL
+     Expected: OLLAMA_MODEL=load-balancer-sre
+
+
+STEP 7: START BACKEND SERVICE
+═════════════════════════════════════════════════════════════════════════
+
+□ Ensure Ollama is still running
+  └─ Terminal 1 status: Ollama should show activity
+
+□ Start backend service
+  └─ Terminal 2: Run: npm start
+     Expected Output:
+     AI Agent Backend listening on port 5000
+
+□ Wait for service to be ready
+  └─ Look for: "listening on port" message
+     Time: Should start immediately
+
+
+STEP 8: VERIFY INTEGRATION
+═════════════════════════════════════════════════════════════════════════
+
+□ Test health endpoint
+  └─ Run: curl http://localhost:5000/
+     Expected: { "message": "AI Agent Backend is running" }
+
+□ Test decision endpoint
+  └─ Run: curl http://localhost:5000/decision
+     Expected: JSON response with:
+     - summary
+     - chosenServer (A or B)
+     - severity
+     - recommendedFix
+
+□ Test metrics endpoint
+  └─ Run: curl http://localhost:5000/metrics
+     Expected: Health data and decision history
+
+
+STEP 9: VALIDATION
+═════════════════════════════════════════════════════════════════════════
+
+□ Check that fine-tuned model is being used
+  └─ Look for: Uses 'load-balancer-sre' model in logs
+     If not: Check .env and restart
+
+□ Verify decision quality
+  └─ Multiple /decision calls should show:
+     ✓ Consistent decision reasoning
+     ✓ Valid JSON format
+     ✓ Proper severity levels
+
+□ Monitor response times
+  └─ Expected: ~1-3 seconds per decision
+     If slower: May be model loading cache
+
+□ Check history
+  └─ Run: curl http://localhost:5000/metrics
+     Expected: decision history with recent entries
+
+
+STEP 10: OPTIONAL - ADVANCED SETUP
+═════════════════════════════════════════════════════════════════════════
+
+□ Add custom training scenarios (optional)
+  └─ Edit: backend/src/utils/trainingDataGenerator.js
+     Action: Add more examples following existing pattern
+     Retrain: npm run finetune:train
+
+□ View optimized system prompt
+  └─ Run: npm run finetune:prompt
+     Review: System instructions used for model
+
+□ Get deployment guide
+  └─ Run: npm run finetune:deploy
+     Review: Detailed deployment instructions
+
+
+TROUBLESHOOTING CHECKLIST
+═════════════════════════════════════════════════════════════════════════
+
+ISSUE: "Ollama is not accessible"
+  □ Check Terminal 1: Is `ollama serve` running?
+  □ Try: netstat -an | grep 11434 (Windows) or lsof -i :11434 (Mac/Linux)
+  □ Restart: Kill and re-run `ollama serve`
+
+ISSUE: "Base model 'mistral' not found"
+  □ Run: ollama pull mistral
+  □ Wait for download to complete
+  □ Retry: npm run finetune:train
+
+ISSUE: Fine-tuning fails with error
+  □ Check: npm run finetune:status
+  □ Verify: Ollama is running
+  □ Retry: npm run finetune:train
+
+ISSUE: Tests don't pass
+  □ Check: fine-tuning completed successfully
+  □ Review: training/finetune_report.txt
+  □ Restart: npm start (backend)
+
+ISSUE: /decision endpoint returns error
+  □ Check: Backend is running (npm start output)
+  □ Verify: .env has correct OLLAMA_MODEL
+  □ Confirm: Ollama is running
+  □ Restart: npm start
+
+ISSUE: Response time is very slow
+  □ Note: First call loads model (~30-60 seconds)
+  □ Expected: Subsequent calls are 1-3 seconds
+  □ Check: System has sufficient RAM
+
+
+POST-SETUP TASKS
+═════════════════════════════════════════════════════════════════════════
+
+□ Document your setup
+  └─ Note: Date, time, Ollama version, Node version
+
+□ Create backup
+  └─ Backup: training/ directory with fine-tuned model
+
+□ Monitor performance
+  └─ Check: Decision quality and consistency over time
+
+□ Plan improvements
+  └─ If needed: Add custom scenarios and retrain
+
+□ Test with real data
+  └─ Use: /metrics endpoint to analyze decisions
+
+
+DOCUMENTATION TO READ
+═════════════════════════════════════════════════════════════════════════
+
+Essential Reading:
+  □ QUICK_REFERENCE.txt             (5 min - quick lookup)
+  □ MODEL_FINETUNING_SUMMARY.md     (10 min - what was built)
+
+Recommended Reading:
+  □ FINE_TUNING_GUIDE.md            (30 min - comprehensive guide)
+  □ TRAINING_SCENARIOS.md           (20 min - understand scenarios)
+
+Optional Reading:
+  □ FINETUNING_DOCS_INDEX.md        (navigation and overview)
+
+
+SUCCESS CRITERIA
+═════════════════════════════════════════════════════════════════════════
+
+You've successfully completed fine-tuning when:
+
+  ✓ npm run finetune:all completes without errors
+  ✓ training/ folder contains 4 generated files
+  ✓ Tests show 100% pass rate (3/3)
+  ✓ npm start shows "listening on port 5000"
+  ✓ curl http://localhost:5000/decision returns valid JSON
+  ✓ .env file includes OLLAMA_MODEL=load-balancer-sre
+  ✓ Decision responses use fine-tuned model (check logs)
+  ✓ Multiple decisions show consistent reasoning
+
+
+QUICK COMMAND SUMMARY
+═════════════════════════════════════════════════════════════════════════
+
+Setup Phase:
+  npm install                          (install dependencies)
+  npm run finetune:generate            (create training data)
+  npm run finetune:train               (fine-tune model)
+  npm run finetune:test                (validate results)
+
+Integration Phase:
+  echo "OLLAMA_MODEL=load-balancer-sre" >> .env
+  npm start                            (start backend)
+
+Testing Phase:
+  curl http://localhost:5000/decision  (test endpoint)
+  curl http://localhost:5000/metrics   (check metrics)
+  npm run finetune:status              (check model status)
+
+
+ESTIMATED TIMELINE
+═════════════════════════════════════════════════════════════════════════
+
+Task                          Time      Notes
+─────────────────────────────────────────────────────
+Environment Setup             5 min     Install dependencies
+Base Model Download           5-15 min  One-time, depends on connection
+Generate Training Data        1 min     Automated
+Fine-Tune Model              1-5 min   First run slower (caching)
+Test Model                    2 min     Validation
+Integration & Restart         2 min     Update config, restart backend
+Verification                  2 min     Test endpoints
+──────────────────────────────────────────────────
+TOTAL                         20-35 min  Fully operational
+
+
+FINAL VERIFICATION
+═════════════════════════════════════════════════════════════════════════
+
+Before considering setup complete, verify:
+
+  Terminal 1 (Ollama):
+  □ Shows activity and connections
+  □ Port 11434 is accessible
+  □ No error messages
+
+  Terminal 2 (Backend):
+  □ Shows "listening on port 5000"
+  □ No error messages in logs
+  □ Responds to requests
+
+  Training Directory:
+  □ training/lb_training_data.jsonl exists
+  □ training/training_examples.json exists
+  □ training/load-balancer-sre.json exists
+  □ training/finetune_report.txt exists
+
+  API Endpoints:
+  □ GET / returns health message
+  □ GET /decision returns valid JSON
+  □ GET /metrics returns data
+
+
+═════════════════════════════════════════════════════════════════════════════
+
+🎉 ALL STEPS COMPLETE!
+
+Your fine-tuned load-balancer model is now:
+  ✅ Generated
+  ✅ Trained
+  ✅ Tested
+  ✅ Integrated
+  ✅ Deployed
+  ✅ Ready for production
+
+Next Step: Read documentation and monitor performance
+
+═════════════════════════════════════════════════════════════════════════════

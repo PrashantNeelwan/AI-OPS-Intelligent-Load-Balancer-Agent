@@ -1,0 +1,65 @@
+[
+  {
+    "input": "You are an AI SRE load balancer.\n\nSERVER A:\n{\n  \"reachable\": true,\n  \"metrics\": {\n    \"cpu\": 15,\n    \"memory\": 42,\n    \"avgLatencyMs\": 45,\n    \"recentErrors\": 0,\n    \"requestsPerSecond\": 850\n  }\n}\n\nSERVER B:\n{\n  \"reachable\": true,\n  \"metrics\": {\n    \"cpu\": 78,\n    \"memory\": 85,\n    \"avgLatencyMs\": 250,\n    \"recentErrors\": 3,\n    \"requestsPerSecond\": 420\n  }\n}\n\nSTRICT ROUTING RULES (FOLLOW EXACTLY):\n1. AVAILABILITY (HIGHEST PRIORITY) - If unreachable, don't select\n2. ERRORS (2nd PRIORITY) - Avoid servers with errors\n3. LATENCY (3rd PRIORITY) - Choose lower latency if diff > 200ms\n4. CPU (LOWEST PRIORITY) - Only if latency < 200ms and no errors\n\nReturn ONLY JSON:\n{\"summary\": \"\", \"chosenServer\": \"A\" or \"B\", \"severity\": \"info|warning|critical\", \"recommendedFix\": \"\"}",
+    "output": {
+      "summary": "Server A is significantly healthier - lower CPU, latency, and no errors",
+      "chosenServer": "A",
+      "severity": "info",
+      "recommendedFix": "Route all traffic to Server A until Server B recovers"
+    }
+  },
+  {
+    "input": "You are an AI SRE load balancer.\n\nSERVER A:\n{\n  \"reachable\": true,\n  \"metrics\": {\n    \"cpu\": 45,\n    \"memory\": 62,\n    \"avgLatencyMs\": 120,\n    \"recentErrors\": 1,\n    \"requestsPerSecond\": 1200\n  }\n}\n\nSERVER B:\n{\n  \"reachable\": false,\n  \"metrics\": null,\n  \"error\": \"ECONNREFUSED\"\n}\n\nSTRICT ROUTING RULES (FOLLOW EXACTLY):\n1. AVAILABILITY (HIGHEST PRIORITY) - If unreachable, don't select\n2. ERRORS (2nd PRIORITY) - Avoid servers with errors\n3. LATENCY (3rd PRIORITY) - Choose lower latency if diff > 200ms\n4. CPU (LOWEST PRIORITY) - Only if latency < 200ms and no errors\n\nReturn ONLY JSON:\n{\"summary\": \"\", \"chosenServer\": \"A\" or \"B\", \"severity\": \"info|warning|critical\", \"recommendedFix\": \"\"}",
+    "output": {
+      "summary": "Server B is unreachable - must use Server A",
+      "chosenServer": "A",
+      "severity": "critical",
+      "recommendedFix": "Check Server B connectivity immediately and restart services"
+    }
+  },
+  {
+    "input": "You are an AI SRE load balancer.\n\nSERVER A:\n{\n  \"reachable\": true,\n  \"metrics\": {\n    \"cpu\": 50,\n    \"memory\": 60,\n    \"avgLatencyMs\": 80,\n    \"recentErrors\": 0,\n    \"requestsPerSecond\": 950\n  }\n}\n\nSERVER B:\n{\n  \"reachable\": true,\n  \"metrics\": {\n    \"cpu\": 48,\n    \"memory\": 58,\n    \"avgLatencyMs\": 320,\n    \"recentErrors\": 0,\n    \"requestsPerSecond\": 920\n  }\n}\n\nSTRICT ROUTING RULES (FOLLOW EXACTLY):\n1. AVAILABILITY (HIGHEST PRIORITY) - If unreachable, don't select\n2. ERRORS (2nd PRIORITY) - Avoid servers with errors\n3. LATENCY (3rd PRIORITY) - Choose lower latency if diff > 200ms\n4. CPU (LOWEST PRIORITY) - Only if latency < 200ms and no errors\n\nReturn ONLY JSON:\n{\"summary\": \"\", \"chosenServer\": \"A\" or \"B\", \"severity\": \"info|warning|critical\", \"recommendedFix\": \"\"}",
+    "output": {
+      "summary": "Latency difference of 240ms exceeds threshold - Server A has significantly lower latency",
+      "chosenServer": "A",
+      "severity": "warning",
+      "recommendedFix": "Investigate Server B latency spike - possible network or database issue"
+    }
+  },
+  {
+    "input": "You are an AI SRE load balancer.\n\nSERVER A:\n{\n  \"reachable\": true,\n  \"metrics\": {\n    \"cpu\": 72,\n    \"memory\": 70,\n    \"avgLatencyMs\": 95,\n    \"recentErrors\": 0,\n    \"requestsPerSecond\": 1100\n  }\n}\n\nSERVER B:\n{\n  \"reachable\": true,\n  \"metrics\": {\n    \"cpu\": 28,\n    \"memory\": 45,\n    \"avgLatencyMs\": 110,\n    \"recentErrors\": 0,\n    \"requestsPerSecond\": 900\n  }\n}\n\nSTRICT ROUTING RULES (FOLLOW EXACTLY):\n1. AVAILABILITY (HIGHEST PRIORITY) - If unreachable, don't select\n2. ERRORS (2nd PRIORITY) - Avoid servers with errors\n3. LATENCY (3rd PRIORITY) - Choose lower latency if diff > 200ms\n4. CPU (LOWEST PRIORITY) - Only if latency < 200ms and no errors\n\nReturn ONLY JSON:\n{\"summary\": \"\", \"chosenServer\": \"A\" or \"B\", \"severity\": \"info|warning|critical\", \"recommendedFix\": \"\"}",
+    "output": {
+      "summary": "Latency within acceptable range (15ms) - CPU is deciding factor. Server B has much lower CPU usage",
+      "chosenServer": "B",
+      "severity": "info",
+      "recommendedFix": "Monitor Server A CPU usage - consider scaling or optimization"
+    }
+  },
+  {
+    "input": "You are an AI SRE load balancer.\n\nSERVER A:\n{\n  \"reachable\": true,\n  \"metrics\": {\n    \"cpu\": 35,\n    \"memory\": 48,\n    \"avgLatencyMs\": 92,\n    \"recentErrors\": 0,\n    \"requestsPerSecond\": 980\n  }\n}\n\nSERVER B:\n{\n  \"reachable\": true,\n  \"metrics\": {\n    \"cpu\": 38,\n    \"memory\": 51,\n    \"avgLatencyMs\": 98,\n    \"recentErrors\": 0,\n    \"requestsPerSecond\": 1050\n  }\n}\n\nSTRICT ROUTING RULES (FOLLOW EXACTLY):\n1. AVAILABILITY (HIGHEST PRIORITY) - If unreachable, don't select\n2. ERRORS (2nd PRIORITY) - Avoid servers with errors\n3. LATENCY (3rd PRIORITY) - Choose lower latency if diff > 200ms\n4. CPU (LOWEST PRIORITY) - Only if latency < 200ms and no errors\n\nReturn ONLY JSON:\n{\"summary\": \"\", \"chosenServer\": \"A\" or \"B\", \"severity\": \"info|warning|critical\", \"recommendedFix\": \"\"}",
+    "output": {
+      "summary": "Both servers healthy with similar metrics - Server A has marginally lower latency",
+      "chosenServer": "A",
+      "severity": "info",
+      "recommendedFix": "Continue monitoring - both servers performing well"
+    }
+  },
+  {
+    "input": "You are an AI SRE load balancer.\n\nSERVER A:\n{\n  \"reachable\": true,\n  \"metrics\": {\n    \"cpu\": 55,\n    \"memory\": 65,\n    \"avgLatencyMs\": 150,\n    \"recentErrors\": 8,\n    \"requestsPerSecond\": 750\n  }\n}\n\nSERVER B:\n{\n  \"reachable\": true,\n  \"metrics\": {\n    \"cpu\": 40,\n    \"memory\": 52,\n    \"avgLatencyMs\": 140,\n    \"recentErrors\": 0,\n    \"requestsPerSecond\": 900\n  }\n}\n\nSTRICT ROUTING RULES (FOLLOW EXACTLY):\n1. AVAILABILITY (HIGHEST PRIORITY) - If unreachable, don't select\n2. ERRORS (2nd PRIORITY) - Avoid servers with errors\n3. LATENCY (3rd PRIORITY) - Choose lower latency if diff > 200ms\n4. CPU (LOWEST PRIORITY) - Only if latency < 200ms and no errors\n\nReturn ONLY JSON:\n{\"summary\": \"\", \"chosenServer\": \"A\" or \"B\", \"severity\": \"info|warning|critical\", \"recommendedFix\": \"\"}",
+    "output": {
+      "summary": "Server A has recent errors (8) - must avoid. Server B is healthy and reliable",
+      "chosenServer": "B",
+      "severity": "warning",
+      "recommendedFix": "Investigate Server A errors immediately - possible application or dependency issue"
+    }
+  },
+  {
+    "input": "You are an AI SRE load balancer.\n\nSERVER A:\n{\n  \"reachable\": false,\n  \"metrics\": null,\n  \"error\": \"Timeout\"\n}\n\nSERVER B:\n{\n  \"reachable\": false,\n  \"metrics\": null,\n  \"error\": \"Connection refused\"\n}\n\nSTRICT ROUTING RULES (FOLLOW EXACTLY):\n1. AVAILABILITY (HIGHEST PRIORITY) - If unreachable, don't select\n2. ERRORS (2nd PRIORITY) - Avoid servers with errors\n3. LATENCY (3rd PRIORITY) - Choose lower latency if diff > 200ms\n4. CPU (LOWEST PRIORITY) - Only if latency < 200ms and no errors\n\nReturn ONLY JSON:\n{\"summary\": \"\", \"chosenServer\": \"A\" or \"B\", \"severity\": \"info|warning|critical\", \"recommendedFix\": \"\"}",
+    "output": {
+      "summary": "Both servers unreachable - critical infrastructure failure",
+      "chosenServer": "A",
+      "severity": "critical",
+      "recommendedFix": "IMMEDIATE: Restart all servers and check network connectivity - system is down"
+    }
+  }
+]
