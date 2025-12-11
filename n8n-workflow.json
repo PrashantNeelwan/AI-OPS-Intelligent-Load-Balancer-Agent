@@ -1,0 +1,245 @@
+{
+  "name": "AI-Ops Load Balancer Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "interval": [
+          5
+        ]
+      },
+      "id": "1b8f6c2a-9e3f-4f2e-8c1d-6e5f7a9c3b2d",
+      "name": "Trigger",
+      "type": "n8n-nodes-base.interval",
+      "typeVersion": 1,
+      "position": [
+        100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:8080/health",
+        "method": "GET",
+        "responseFormat": "json"
+      },
+      "id": "2c9g7d3b-0f4g-5g3f-9d2e-7f6g8b0d4c3e",
+      "name": "Poll Server A",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        300,
+        100
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:9000/health",
+        "method": "GET",
+        "responseFormat": "json"
+      },
+      "id": "3d0h8e4c-1g5h-6h4g-0e3f-8g7h9c1e5d4f",
+      "name": "Poll Server B",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        300,
+        500
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "functionCode": "const serverA = $input.first().json.body;\nconst serverB = items[1].json.body;\n\nreturn {\n  json: {\n    serverA: {\n      cpu: serverA.cpu || 0,\n      latency: serverA.latency || 0,\n      errors: serverA.errors || 0,\n      status: serverA.status || 'unknown'\n    },\n    serverB: {\n      cpu: serverB.cpu || 0,\n      latency: serverB.latency || 0,\n      errors: serverB.errors || 0,\n      status: serverB.status || 'unknown'\n    }\n  }\n};"
+      },
+      "id": "4e1i9f5d-2h6i-7i5h-1f4g-9h8i0d2f6e5g",
+      "name": "Aggregate Metrics",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:11434/api/generate",
+        "method": "POST",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "model",
+              "value": "load-balancer-sre"
+            },
+            {
+              "name": "prompt",
+              "value": "=You are an SRE load balancer decision system. Analyze these server metrics and decide which server to route traffic to:\n\nServer A:\n- CPU: {{ $node[\"Aggregate Metrics\"].json.serverA.cpu }}%\n- Latency: {{ $node[\"Aggregate Metrics\"].json.serverA.latency }}ms\n- Errors: {{ $node[\"Aggregate Metrics\"].json.serverA.errors }}\n- Status: {{ $node[\"Aggregate Metrics\"].json.serverA.status }}\n\nServer B:\n- CPU: {{ $node[\"Aggregate Metrics\"].json.serverB.cpu }}%\n- Latency: {{ $node[\"Aggregate Metrics\"].json.serverB.latency }}ms\n- Errors: {{ $node[\"Aggregate Metrics\"].json.serverB.errors }}\n- Status: {{ $node[\"Aggregate Metrics\"].json.serverB.status }}\n\nDecision Priority:\n1. AVAILABILITY: Never route to unavailable servers\n2. ERRORS: Avoid servers with high error rates\n3. LATENCY: Choose lower latency if difference >= 200ms\n4. CPU: Balance load based on CPU usage\n\nRespond with JSON:\n{\"chosenServer\": \"A\" or \"B\", \"reasoning\": \"brief explanation\", \"severity\": \"low/medium/high\"}"
+            },
+            {
+              "name": "stream",
+              "value": false
+            }
+          ]
+        },
+        "responseFormat": "json"
+      },
+      "id": "5f2j0g6e-3i7j-8j6i-2g5h-0i9j1e3g7f6h",
+      "name": "Get AI Decision",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        700,
+        300
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "functionCode": "const response = $input.first().json;\nconst responseText = response.body?.response || response.response || '';\n\ntry {\n  // Extract JSON from response\n  const jsonMatch = responseText.match(/\\{[^{}]*\"chosenServer\"[^{}]*\\}/);\n  const decision = jsonMatch ? JSON.parse(jsonMatch[0]) : null;\n  \n  if (!decision) {\n    throw new Error('Could not parse AI response');\n  }\n  \n  return {\n    json: {\n      timestamp: new Date().toISOString(),\n      chosenServer: decision.chosenServer,\n      reasoning: decision.reasoning || '',\n      severity: decision.severity || 'low',\n      rawResponse: responseText\n    }\n  };\n} catch (error) {\n  return {\n    json: {\n      timestamp: new Date().toISOString(),\n      chosenServer: 'A',\n      reasoning: 'Fallback decision due to parsing error',\n      severity: 'high',\n      error: error.message,\n      rawResponse: responseText\n    }\n  };\n}"
+      },
+      "id": "6g3k1h7f-4j8k-9k7j-3h6i-1j0k2f4h8g7i",
+      "name": "Parse AI Response",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:5000/decision",
+        "method": "POST",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "decision",
+              "value": "={{ $node[\"Parse AI Response\"].json.chosenServer }}"
+            },
+            {
+              "name": "reasoning",
+              "value": "={{ $node[\"Parse AI Response\"].json.reasoning }}"
+            },
+            {
+              "name": "severity",
+              "value": "={{ $node[\"Parse AI Response\"].json.severity }}"
+            },
+            {
+              "name": "timestamp",
+              "value": "={{ $node[\"Parse AI Response\"].json.timestamp }}"
+            }
+          ]
+        },
+        "responseFormat": "json"
+      },
+      "id": "7h4l2i8g-5k9l-0l8k-4i7j-2k1l3g5i9h8j",
+      "name": "Store Decision",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1100,
+        300
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "functionCode": "const decision = $input.first().json;\n\nconsole.log('Decision stored:', {\n  timestamp: decision.timestamp,\n  server: decision.chosenServer,\n  reasoning: decision.reasoning,\n  severity: decision.severity\n});\n\nreturn {\n  json: {\n    status: 'success',\n    message: `Decision recorded: Route to Server ${decision.chosenServer}`,\n    decision: decision\n  }\n};"
+      },
+      "id": "8i5m3j9h-6l0m-1m9l-5j8k-3l2m4h6j0i9k",
+      "name": "Log Result",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Trigger": {
+      "main": [
+        [
+          {
+            "node": "Poll Server A",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Poll Server B",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Server A": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Metrics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Server B": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Metrics",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Aggregate Metrics": {
+      "main": [
+        [
+          {
+            "node": "Get AI Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get AI Decision": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Response": {
+      "main": [
+        [
+          {
+            "node": "Store Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Decision": {
+      "main": [
+        [
+          {
+            "node": "Log Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
