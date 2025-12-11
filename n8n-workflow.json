@@ -68,7 +68,7 @@
       "position": [1050, 300],
       "parameters": {
         "method": "POST",
-        "url": "http://localhost:5000/decision",
+        "url": "http://localhost:5000/decision/",
         "sendBody": true,
         "contentType": "application/json",
         "body": "={{$json}}",
