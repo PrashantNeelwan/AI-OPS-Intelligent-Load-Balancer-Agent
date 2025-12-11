@@ -1,13 +1,7 @@
 # AI-Powered SRE Load Balancer: Final Project Report
 
-**Course**: Fundamentals of Generative AI  
-**Institution**: Clark Masters  
-**Student**: Prashant  
-**Date**: December 10, 2025  
-**Project Duration**: 4 weeks  
-**Team Size**: 1 (Individual)
 
----
+
 
 ## Executive Summary
 
