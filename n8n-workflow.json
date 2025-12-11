@@ -51,13 +51,13 @@
       }
     },
     {
-      "id": "aggregate",
-      "name": "Aggregate Metrics",
+      "id": "buildBody",
+      "name": "Build Request Body",
       "type": "n8n-nodes-base.function",
       "typeVersion": 1,
-      "position": [950, 300],
+      "position": [900, 300],
       "parameters": {
-        "functionCode": "const items = $input.all();\nconsole.log('Aggregate received', items.length, 'items');\n\nif (items.length < 2) {\n  console.log('Not ready yet, only', items.length, 'server(s)');\n  return [];\n}\n\nconst rawA = items[0].json || {};\nconst rawB = items[1].json || {};\n\nlet serverA = {\n  cpu: rawA.metrics?.cpuLoadPercent || 0,\n  memory: rawA.metrics?.memoryUsedPercent || 0,\n  latency: rawA.metrics?.avgLatencyMs || 0,\n  errors: rawA.metrics?.recentErrors || 0,\n  available: rawA.status === 'OK' || rawA.status === 'HEALTHY'\n};\n\nlet serverB = {\n  cpu: rawB.metrics?.cpuLoadPercent || 0,\n  memory: rawB.metrics?.memoryUsedPercent || 0,\n  latency: rawB.metrics?.avgLatencyMs || 0,\n  errors: rawB.metrics?.recentErrors || 0,\n  available: rawB.status === 'OK' || rawB.status === 'HEALTHY'\n};\n\nconsole.log('✅ Processing both servers');\nreturn [{\n  json: {\n    serverA,\n    serverB,\n    timestamp: new Date().toISOString()\n  }\n}];"
+        "functionCode": "const items = $input.all();\nconsole.log('Building body from', items.length, 'items');\n\nconst serverA = items[0]?.json || {};\nconst serverB = items[1]?.json || {};\n\nreturn [{\n  json: {\n    serverA: {\n      cpu: serverA.metrics?.cpuLoadPercent || 0,\n      memory: serverA.metrics?.memoryUsedPercent || 0,\n      latency: serverA.metrics?.avgLatencyMs || 0,\n      errors: serverA.metrics?.recentErrors || 0,\n      available: serverA.status === 'OK' || serverA.status === 'HEALTHY'\n    },\n    serverB: {\n      cpu: serverB.metrics?.cpuLoadPercent || 0,\n      memory: serverB.metrics?.memoryUsedPercent || 0,\n      latency: serverB.metrics?.avgLatencyMs || 0,\n      errors: serverB.metrics?.recentErrors || 0,\n      available: serverB.status === 'OK' || serverB.status === 'HEALTHY'\n    }\n  }\n}];"
       }
     },
     {
@@ -65,14 +65,14 @@
       "name": "Get AI Decision",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
-      "position": [1200, 300],
+      "position": [1050, 300],
       "parameters": {
         "method": "POST",
         "url": "http://localhost:5000/decision",
         "sendBody": true,
         "contentType": "application/json",
-        "responseFormat": "json",
-        "body": "={\"serverA\": {{$json.serverA}}, \"serverB\": {{$json.serverB}}}"
+        "body": "={{$json}}",
+        "responseFormat": "json"
       }
     },
     {
@@ -80,9 +80,9 @@
       "name": "Parse Decision",
       "type": "n8n-nodes-base.function",
       "typeVersion": 1,
-      "position": [1450, 300],
+      "position": [1200, 300],
       "parameters": {
-        "functionCode": "const r = $input.first().json;\nreturn [{ json: {\n  chosenServer: r.chosenServer,\n  reasoning: r.reasoning,\n  severity: r.severity,\n  confidence: r.confidence,\n  timestamp: new Date().toISOString()\n}}];"
+        "functionCode": "const r = $input.first().json;\nconsole.log('Full backend response:', JSON.stringify(r, null, 2));\nreturn [{ json: {\n  chosenServer: r.chosenServer,\n  reasoning: r.reasoning,\n  severity: r.severity,\n  confidence: r.confidence,\n  serverA: r.serverA,\n  serverB: r.serverB,\n  timestamp: new Date().toISOString()\n}}];"
       }
     },
     {
@@ -90,9 +90,9 @@
       "name": "Log Decision",
       "type": "n8n-nodes-base.function",
       "typeVersion": 1,
-      "position": [1700, 300],
+      "position": [1450, 300],
       "parameters": {
-        "functionCode": "const d = $input.first().json;\nconsole.log('\\n=== LOAD BALANCER DECISION ===');\nconsole.log('Chosen Server:', d.chosenServer);\nconsole.log('Reasoning:', d.reasoning);\nconsole.log('Severity:', d.severity);\nconsole.log('Confidence:', d.confidence);\nconsole.log('Timestamp:', d.timestamp);\nconsole.log('==============================\\n');\nreturn [{ json: { status: 'logged', decision: d }}];"
+        "functionCode": "const d = $input.first().json;\nconsole.log('\\n=== LOAD BALANCER DECISION ===');\nconsole.log('Chosen Server:', d.chosenServer);\nconsole.log('Reasoning:', d.reasoning);\nconsole.log('Severity:', d.severity);\nconsole.log('Confidence:', d.confidence);\nconsole.log('Server A:', JSON.stringify(d.serverA));\nconsole.log('Server B:', JSON.stringify(d.serverB));\nconsole.log('Timestamp:', d.timestamp);\nconsole.log('==============================\\n');\nreturn [{ json: { status: 'logged', decision: d }}];"
       }
     }
   ],
@@ -122,11 +122,11 @@
     "merge": {
       "main": [
         [
-          { "node": "aggregate", "type": "main", "index": 0 }
+          { "node": "buildBody", "type": "main", "index": 0 }
         ]
       ]
     },
-    "aggregate": {
+    "buildBody": {
       "main": [
         [
           { "node": "ai", "type": "main", "index": 0 }
