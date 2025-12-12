@@ -144,11 +144,13 @@ router.get("/", async (req, res) => {
 router.post("/", async (req, res) => {
     try {
         // Log raw request
-        log("\n" + "=".repeat(70));
-        log("📥 RAW REQUEST RECEIVED:");
+        log("\n" + "=".repeat(80));
+        log("📥 RECEIVED FROM N8N - RAW REQUEST:");
+        log("=".repeat(80));
         log("Headers:", JSON.stringify(req.headers, null, 2));
+        log("Body type:", typeof req.body);
         log("Body:", JSON.stringify(req.body, null, 2));
-        log("=".repeat(70));
+        log("=".repeat(80));
 
         // ensure body exists
         const body = req.body || {};
@@ -156,14 +158,23 @@ router.post("/", async (req, res) => {
         const serverA = body.serverA || {};
         const serverB = body.serverB || {};
 
-        log("\n" + "=".repeat(70));
-        log("📥 N8N DECISION REQUEST PARSED:");
-        log("=".repeat(70));
-        log("SERVER A DATA:");
-        log(JSON.stringify(serverA, null, 2));
-        log("\nSERVER B DATA:");
-        log(JSON.stringify(serverB, null, 2));
-        log("=".repeat(70));
+        log("\n" + "=".repeat(80));
+        log("📥 PARSED SERVER METRICS:");
+        log("=".repeat(80));
+        log("SERVER A:");
+        log("  reachable:", serverA.reachable);
+        log("  CPU %:", serverA.metrics?.cpuLoadPercent);
+        log("  Latency ms:", serverA.metrics?.avgLatencyMs);
+        log("  Errors:", serverA.metrics?.recentErrors);
+        log("  Memory %:", serverA.metrics?.memoryUsedPercent);
+        
+        log("\nSERVER B:");
+        log("  reachable:", serverB.reachable);
+        log("  CPU %:", serverB.metrics?.cpuLoadPercent);
+        log("  Latency ms:", serverB.metrics?.avgLatencyMs);
+        log("  Errors:", serverB.metrics?.recentErrors);
+        log("  Memory %:", serverB.metrics?.memoryUsedPercent);
+        log("=".repeat(80));
 
         const decision = await getAIDecision(serverA, serverB);
 
@@ -176,11 +187,11 @@ router.post("/", async (req, res) => {
             timestamp: new Date().toISOString()
         };
 
-        log("\n" + "=".repeat(70));
-        log("📤 N8N DECISION RESPONSE SENT:");
-        log("=".repeat(70));
+        log("\n" + "=".repeat(80));
+        log("📤 SENDING RESPONSE TO N8N:");
+        log("=".repeat(80));
         log(JSON.stringify(responseData, null, 2));
-        log("=".repeat(70) + "\n");
+        log("=".repeat(80) + "\n");
 
         return res.status(200).json(responseData);
     } catch (err) {

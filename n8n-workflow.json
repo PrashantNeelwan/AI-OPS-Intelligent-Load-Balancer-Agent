@@ -2,150 +2,210 @@
   "name": "AI-Ops Load Balancer (Working with Merge)",
   "nodes": [
     {
-      "id": "trigger",
+      "parameters": {
+        "interval": [
+          5
+        ]
+      },
+      "id": "4560a2dd-280d-45fa-97b1-ba310fe179e2",
       "name": "Trigger",
       "type": "n8n-nodes-base.interval",
       "typeVersion": 1,
-      "position": [200, 300],
-      "parameters": {
-        "interval": [5]
-      }
+      "position": [
+        6640,
+        2016
+      ]
     },
     {
-      "id": "pollA",
+      "parameters": {
+        "url": "http://localhost:8080/health",
+        "options": {}
+      },
+      "id": "c9de643a-9fbb-4a3c-a160-03b488bf05c2",
       "name": "Poll Server A",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
-      "position": [450, 100],
-      "parameters": {
-        "method": "GET",
-        "url": "http://localhost:8080/health",
-        "responseFormat": "json"
-      }
+      "position": [
+        6896,
+        1824
+      ]
     },
     {
-      "id": "pollB",
+      "parameters": {
+        "url": "https://unmordant-jubate-mariyah.ngrok-free.dev/health",
+        "options": {}
+      },
+      "id": "3ca92fc4-ee95-4313-b704-cf87c3e43864",
       "name": "Poll Server B",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
-      "position": [450, 500],
-      "parameters": {
-        "method": "GET",
-        "url": "https://unmordant-jubate-mariyah.ngrok-free.dev/health",
-        "responseFormat": "json",
-        "options": {
-          "headers": {
-            "ngrok-skip-browser-warning": "true"
-          }
-        }
-      }
+      "position": [
+        6896,
+        2224
+      ]
     },
     {
-      "id": "merge",
+      "parameters": {},
+      "id": "b1e89c9b-3075-469d-a541-75aa36716321",
       "name": "Merge Servers",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 2,
-      "position": [700, 300],
-      "parameters": {
-        "mode": "append"
-      }
+      "position": [
+        7136,
+        2016
+      ]
     },
     {
-      "id": "buildBody",
+      "parameters": {
+        "functionCode": "const items = $input.all();\nconsole.log('\\n=== BUILD REQUEST BODY ===');\nconsole.log('Items count:', items.length);\n\nif (items.length < 2) {\n  console.error('ERROR: Expected 2 items from merge, got', items.length);\n  return [{ json: { error: 'Merge node did not produce 2 items' } }];\n}\n\nconst itemA = items[0]?.json || {};\nconst itemB = items[1]?.json || {};\n\nconsole.log('\\nRaw itemA from Poll A:', JSON.stringify(itemA, null, 2));\nconsole.log('\\nRaw itemB from Poll B:', JSON.stringify(itemB, null, 2));\n\nconst serverA = {\n  reachable: itemA.status?.toUpperCase?.() !== 'DOWN',\n  metrics: {\n    cpuLoadPercent: itemA.metrics?.cpuLoadPercent ?? 0,\n    memoryUsedPercent: itemA.metrics?.memoryUsedPercent ?? 0,\n    avgLatencyMs: itemA.metrics?.avgLatencyMs ?? 0,\n    recentErrors: itemA.metrics?.recentErrors ?? 0\n  }\n};\n\nconst serverB = {\n  reachable: itemB.status?.toUpperCase?.() !== 'DOWN',\n  metrics: {\n    cpuLoadPercent: itemB.metrics?.cpuLoadPercent ?? 0,\n    memoryUsedPercent: itemB.metrics?.memoryUsedPercent ?? 0,\n    avgLatencyMs: itemB.metrics?.avgLatencyMs ?? 0,\n    recentErrors: itemB.metrics?.recentErrors ?? 0\n  }\n};\n\nconsole.log('\\n*** FINAL BODY STRUCTURE ***');\nconsole.log('serverA:', JSON.stringify(serverA, null, 2));\nconsole.log('serverB:', JSON.stringify(serverB, null, 2));\n\nreturn [{ json: { serverA, serverB } }];"
+      },
+      "id": "351aa3e9-2a26-4f53-8e60-027e52de3ca2",
       "name": "Build Request Body",
       "type": "n8n-nodes-base.function",
       "typeVersion": 1,
-      "position": [900, 300],
-      "parameters": {
-        "functionCode": "const items = $input.all();\nconsole.log('=== BUILD REQUEST BODY ===');\nconsole.log('Items count:', items.length);\nconsole.log('Item 0 full:', JSON.stringify(items[0], null, 2));\nconsole.log('Item 1 full:', JSON.stringify(items[1], null, 2));\n\nif (items.length < 2) {\n  console.error('ERROR: Expected 2 items from merge, got', items.length);\n  return [{ json: { error: 'Merge node did not produce 2 items' } }];\n}\n\nconst itemA = items[0]?.json || {};\nconst itemB = items[1]?.json || {};\n\nconsole.log('Item A json:', JSON.stringify(itemA));\nconsole.log('Item B json:', JSON.stringify(itemB));\n\nconst body = {\n  serverA: {\n    reachable: itemA.status?.toUpperCase?.() !== 'DOWN',\n    metrics: {\n      cpuLoadPercent: itemA.metrics?.cpuLoadPercent ?? 0,\n      memoryUsedPercent: itemA.metrics?.memoryUsedPercent ?? 0,\n      avgLatencyMs: itemA.metrics?.avgLatencyMs ?? 0,\n      recentErrors: itemA.metrics?.recentErrors ?? 0\n    }\n  },\n  serverB: {\n    reachable: itemB.status?.toUpperCase?.() !== 'DOWN',\n    metrics: {\n      cpuLoadPercent: itemB.metrics?.cpuLoadPercent ?? 0,\n      memoryUsedPercent: itemB.metrics?.memoryUsedPercent ?? 0,\n      avgLatencyMs: itemB.metrics?.avgLatencyMs ?? 0,\n      recentErrors: itemB.metrics?.recentErrors ?? 0\n    }\n  }\n};\n\nconsole.log('Final request body to send:', JSON.stringify(body, null, 2));\n\nreturn [{ json: body }];"
-      }
+      "position": [
+        7296,
+        2016
+      ]
     },
     {
-      "id": "ai",
-      "name": "Get AI Decision",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
-      "position": [1050, 300],
       "parameters": {
         "method": "POST",
         "url": "http://localhost:5000/decision/",
         "sendBody": true,
-        "contentType": "json",
-        "body": "={{$json}}",
-        "responseFormat": "json"
-      }
+        "specifyBody": "json",
+        "jsonBody": "={{$json}}",
+        "options": {}
+      },
+      "id": "4e9eac09-c7d5-413b-9bb1-9e8a6e08b283",
+      "name": "Get AI Decision",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        7472,
+        2016
+      ]
     },
     {
-      "id": "parse",
+      "parameters": {
+        "functionCode": "const r = $input.first().json;\nconsole.log('Full backend response:', JSON.stringify(r, null, 2));\nreturn [{ json: {\n  chosenServer: r.chosenServer,\n  reasoning: r.reasoning,\n  severity: r.severity,\n  confidence: r.confidence,\n  serverA: r.serverA,\n  serverB: r.serverB,\n  timestamp: new Date().toISOString()\n}}];"
+      },
+      "id": "50473dc4-aed8-4beb-b23b-38dcd2184533",
       "name": "Parse Decision",
       "type": "n8n-nodes-base.function",
       "typeVersion": 1,
-      "position": [1200, 300],
-      "parameters": {
-        "functionCode": "const r = $input.first().json;\nconsole.log('Full backend response:', JSON.stringify(r, null, 2));\nreturn [{ json: {\n  chosenServer: r.chosenServer,\n  reasoning: r.reasoning,\n  severity: r.severity,\n  confidence: r.confidence,\n  serverA: r.serverA,\n  serverB: r.serverB,\n  timestamp: new Date().toISOString()\n}}];"
-      }
+      "position": [
+        7680,
+        2016
+      ]
     },
     {
-      "id": "log",
+      "parameters": {
+        "functionCode": "const d = $input.first().json;\nconsole.log('\\n=== LOAD BALANCER DECISION ===');\nconsole.log('Chosen Server:', d.chosenServer);\nconsole.log('Reasoning:', d.reasoning);\nconsole.log('Severity:', d.severity);\nconsole.log('Confidence:', d.confidence);\nconsole.log('Server A:', JSON.stringify(d.serverA));\nconsole.log('Server B:', JSON.stringify(d.serverB));\nconsole.log('Timestamp:', d.timestamp);\nconsole.log('==============================\\n');\nreturn [{ json: { status: 'logged', decision: d }}];"
+      },
+      "id": "c559e286-c2b2-4352-b99f-ab046bdf12aa",
       "name": "Log Decision",
       "type": "n8n-nodes-base.function",
       "typeVersion": 1,
-      "position": [1450, 300],
-      "parameters": {
-        "functionCode": "const d = $input.first().json;\nconsole.log('\\n=== LOAD BALANCER DECISION ===');\nconsole.log('Chosen Server:', d.chosenServer);\nconsole.log('Reasoning:', d.reasoning);\nconsole.log('Severity:', d.severity);\nconsole.log('Confidence:', d.confidence);\nconsole.log('Server A:', JSON.stringify(d.serverA));\nconsole.log('Server B:', JSON.stringify(d.serverB));\nconsole.log('Timestamp:', d.timestamp);\nconsole.log('==============================\\n');\nreturn [{ json: { status: 'logged', decision: d }}];"
-      }
+      "position": [
+        7888,
+        2016
+      ]
     }
   ],
+  "pinData": {},
   "connections": {
-    "trigger": {
+    "Trigger": {
       "main": [
         [
-          { "node": "pollA", "type": "main", "index": 0 },
-          { "node": "pollB", "type": "main", "index": 0 }
+          {
+            "node": "Poll Server A",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Poll Server B",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
-    "pollA": {
+    "Poll Server A": {
       "main": [
         [
-          { "node": "merge", "type": "main", "index": 0 }
+          {
+            "node": "Merge Servers",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
-    "pollB": {
+    "Poll Server B": {
       "main": [
         [
-          { "node": "merge", "type": "main", "index": 1 }
+          {
+            "node": "Merge Servers",
+            "type": "main",
+            "index": 1
+          }
         ]
       ]
     },
-    "merge": {
+    "Merge Servers": {
       "main": [
         [
-          { "node": "buildBody", "type": "main", "index": 0 }
+          {
+            "node": "Build Request Body",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
-    "buildBody": {
+    "Build Request Body": {
       "main": [
         [
-          { "node": "ai", "type": "main", "index": 0 }
+          {
+            "node": "Get AI Decision",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
-    "ai": {
+    "Get AI Decision": {
       "main": [
         [
-          { "node": "parse", "type": "main", "index": 0 }
+          {
+            "node": "Parse Decision",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
-    "parse": {
+    "Parse Decision": {
       "main": [
         [
-          { "node": "log", "type": "main", "index": 0 }
+          {
+            "node": "Log Decision",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     }
-  }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5caac003-b754-4bc5-801c-9573fc06f451",
+  "meta": {
+    "instanceId": "0cb6c1a72c8a7d8d25ccee453531e37b8511b757e992b8df8273bc63c5d4479e"
+  },
+  "id": "rGrgpwxYVs9KAzsx",
+  "tags": []
 }
